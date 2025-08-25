@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>🚨영폴케어</title>
+
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#007BFF">
+
+<style>
+  :root{
+    --box-height: 70px;        /* 기본 박스 높이 */
+    --box-gap: 10px;           /* 박스 간격 */
+    --box-radius: 12px;        /* 박스 라운드 */
+    --box-font: 14px;          /* 기본 폰트 */
+    --max-width: 410px;        /* 전체 최대 너비 */
+
+    /* 날짜/시간 입력 가로폭: 어떤 기기에서도 한 칸에 들어오도록 clamp */
+    --when-date-w: clamp(92px, 46vw, 120px);
+    --when-time-w: clamp(62px, 28vw, 88px);
+  }
+
+  html { -webkit-text-size-adjust: 100%; } /* iOS 자동확대 방지 */
+
+  body {
+    font-family: Arial, sans-serif;
+    margin: 15px;
+    max-width: var(--max-width);
+    margin-left: auto;
+    margin-right: auto;
+    position: relative;
+    min-height: 100vh;
+    padding-bottom: 48px;
+  }
+  h1, h2 { text-align: center; margin: 0 0 10px 0; }
+  #screen1 p {
+    font-size: 18px; line-height: 1.35; font-weight: bold;
+    margin-bottom: 16px; text-align: center;
+  }
+  .small-text-p { font-size: 16px; font-weight: normal; }
+
+  /* 첫 화면 버튼(그대로) */
+  #screen1 .button-group {
+    display: flex; justify-content: center; gap: 12px;
+    width: 100%; max-width: var(--max-width); margin-top: 15px;
+  }
+  #screen1 button {
+    width: 48%; padding: 10px; font-size: 16px; border-radius: 12px;
+    border: none; background-color: #007BFF; color: white; cursor: pointer;
+    box-shadow: 0 3px 5px rgba(0,0,0,0.1); transition: background-color 0.3s ease;
+    user-select: none;
+  }
+  #screen1 button:hover { background-color: #0056b3; }
+
+  /* 한국어 제목 굵게 + 밑줄 */
+  #screen1 button .ko-title{
+    display: block;
+    font-weight: 800;
+    margin-bottom: 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(255,255,255,0.65);
+  }
+
+  button .sub-text { display: block; font-size: 16px; font-weight: normal; }
+  button .sub-text .lang-line { display: block; line-height: 1.25; }
+  .nowrap { white-space: nowrap; }
+
+  .hidden { display: none; }
+
+  .multi-lang { margin: 10px 0; }
+  .title-text { margin-bottom: 8px; font-weight: bold; font-size: 17px; }
+  .title-text .title-line { display: block; }
+
+  .back-button {
+    background-color: #555; margin-top: 25px; width: 80%; max-width: 280px;
+    padding: 12px; font-size: 14px; border: none; border-radius: 12px;
+    color: white; cursor: pointer; user-select: none;
+  }
+  .back-button:hover { background-color: #333; }
+
+  /* “뒤로가기”에 외국어를 같은 줄에 배치 + 구분자 */
+  .back-button .lang-line { display:inline; }
+  .back-button .lang-line:not(.ko)::before { content:" / "; }
+
+  textarea {
+    width: 100%; font-size: 14px; box-sizing: border-box; padding: 6px;
+    resize: vertical; min-height: 78px; font-family: Arial, sans-serif;
+  }
+  /* 요청: 기타 상담 상자 높이 0.5배로 축소 */
+  .other-consult { min-height: 40px; }
+
+  .copy-right {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: var(--max-width); text-align: center;
+    font-size: 12px; color: #666; padding: 8px 0; background-color: #fff;
+    box-sizing: border-box; user-select: none; z-index: 1000;
+  }
+
+  /* ✅ 어떤 기기에서도 “두 칸 고정” */
+  .box-row {
+    display: grid;
+    gap: var(--box-gap);
+    margin-top: var(--box-gap);
+    grid-template-columns: repeat(2, minmax(0, 1fr)); /* 항상 2열 */
+  }
+
+  /* 박스(6줄 스택) */
+  .box-cell {
+    border: 2px solid #007BFF; border-radius: var(--box-radius);
+    height: var(--box-height);
+    display: flex; flex-direction: column; justify-content: center; gap: 4px;
+    padding: 8px 6px; box-sizing: border-box; background: #f0f8ff;
+    user-select: text; overflow: hidden;
+    font-size: var(--box-font); line-height: 1.15;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  /* 칸 한국어 1행 밑줄 */
+  .box-row.bump2 .box-cell { font-size: calc(var(--box-font) + 2px); }
+  .box-row.bump2 .box-cell .lang-line:first-child{
+    font-weight: 700;
+    border-bottom: 1px solid rgba(0,123,255,0.4);
+    padding-bottom: 4px;
+    margin-bottom: 4px;
+  }
+
+  /* 전역 다국어 라인(기본: 줄바꿈) */
+  .lang-line { display:block; }
+
+  /* === “언제/어디서” 그리드 아이템이 칸 밖으로 안 튀게 === */
+  #when-cell .filter-line.when > *,
+  #where-cell .filter-line.where > * { min-width: 0; }
+
+  /* 날짜/시간 입력: 어떤 기종에서도 한 칸에 딱 맞게 */
+  .filter-line.when { 
+    display: grid;
+    grid-template-columns: minmax(0, var(--when-date-w)) minmax(0, var(--when-time-w));
+    column-gap: 6px;
+    justify-content: start; 
+    align-items: center;
+    margin-top: 6px;
+  }
+  #when-date { width: var(--when-date-w); max-width: 100%; }
+  #when-time { width: var(--when-time-w); max-width: 100%; }
+
+  /* 주소 입력 칸 */
+  .filter-line.where { 
+    display: grid;
+    grid-template-columns: 1fr auto; 
+    column-gap: 6px; 
+    align-items: center;
+    margin-top: 6px;
+  }
+  #where-address { width: 100%; max-width: 100%; }
+  .filter-line input[type="date"],
+  .filter-line input[type="time"],
+  .filter-line input[type="text"]{
+    font-size: 13px; padding: 4px 6px; box-sizing: border-box;
+    border: 1px solid #c6dafc; border-radius: 8px; background: #fff;
+  }
+  .gmaps-link{
+    display: inline-block; padding: 6px 8px; text-decoration: none;
+    border: 1px solid #007BFF; border-radius: 8px; font-size: 12px;
+    background: #ffffff; color: #007BFF; user-select:none;
+  }
+  .gmaps-link:active { transform: translateY(1px); }
+
+  /* ✅ “언제/어디서” 칸의 한국어 외 줄만 폰트 통일 */
+  #when-cell .lang-line:not(.ko),
+  #where-cell .lang-line:not(.ko){
+    font-family: Arial, 'Apple SD Gothic Neo', 'Noto Sans', 'Segoe UI', sans-serif !important;
+    font-size: inherit;
+    font-weight: 400;
+    font-style: normal;
+    letter-spacing: normal;
+  }
+
+  /* ✅ “언제/어디서” 두 칸만 세로길이 1.5배 */
+  #when-cell,
+  #where-cell{
+    height: calc(var(--box-height) * 1.5) !important;
+  }
+
+  /* -------------- [핵심] 화면2에 선택한 2개 언어만 보이되, '옆'에 배치 -------------- */
+  #report .lang-line { display:none; } /* 기본 감춤 */
+  #report[data-langs~="ko"] .lang-line.ko { display:inline; }
+  #report[data-langs~="en"] .lang-line.en { display:inline; }
+  #report[data-langs~="zh"] .lang-line.zh { display:inline; }
+  #report[data-langs~="vi"] .lang-line.vi { display:inline; }
+  #report[data-langs~="uz"] .lang-line.uz { display:inline; }
+  #report[data-langs~="ne"] .lang-line.ne { display:inline; }
+  /* 옆 배치 여백 */
+  #report .title-text .lang-line,
+  #report .box-cell .lang-line { margin-right: 6px; }
+
+  /* 기관 안내(#consult)도 한국어 옆에 외국어가 오도록 */
+  #consult .title-text .title-line { display:inline; margin-right:8px; }
+
+  /* ===== 언어선택 화면: 버튼 가로폭 축소 + 폰트 +2pt ===== */
+  #lang-select .button-list {
+    display:flex; flex-direction:column; gap:12px;
+    width:100%; max-width:var(--max-width); margin:15px auto 0;
+    align-items:center;               /* 가운데 정렬 */
+  }
+  #lang-select .button-list button{
+    width:60%;                        /* 가로폭 축소 */
+    max-width:320px;
+    padding:12px;
+    font-size:18px;                   /* +2pt(≈+2px) */
+    border-radius:12px;
+    border:none; background:#007BFF; color:#fff; cursor:pointer;
+    box-shadow:0 3px 5px rgba(0,0,0,0.1);
+  }
+  #lang-select .button-list button:hover{ background:#0056b3; }
+
+  /* 초소형 화면 보정(아주 좁을 때 더 줄이기) */
+  @media (max-width: 360px){
+    :root{
+      --when-date-w: 96px;
+      --when-time-w: 68px;
+    }
+  }
+
+  /* === 기관 안내(두번째 파일)만: 각 언어를 한국어 '아래'로 한 줄씩 === */
+  #consult .title-text .title-line { display:block; margin-right:0; }
+</style>
+</head>
+<body>
+
+<!-- 화면 1: 메뉴 -->
+<div id="screen1">
+  <p>
+    무엇을 도와드릴까요?<br/>
+    <span class="small-text-p">What can we help you with?</span><br/>
+    <span class="small-text-p">我们能帮您什么吗？</span><br/>
+    <span class="small-text-p">Chúng tôi có thể giúp gì cho bạn?</span><br/>
+    <span class="small-text-p">Sizga qanday yordam berishimiz mumkin?</span><br/>
+    <span class="small-text-p">हामी तपाईंलाई कसरी सहयोग गर्न सक्छौं?</span>
+  </p>
+  <div class="button-group">
+    <button type="button" onclick="showScreen('lang-select')">
+      <span class="ko-title"><strong>신고 안내</strong></span>
+      <span class="sub-text">
+        <span class="lang-line en">Reporting Guide</span>
+        <span class="lang-line zh">报告指南</span>
+        <span class="lang-line vi nowrap">Hướng dẫn báo cáo</span>
+        <span class="lang-line uz nowrap">Hisobot qo'llanma</span>
+        <span class="lang-line ne">उजुरी मार्गदर्शिका</span>
+      </span>
+    </button>
+    <button type="button" onclick="showScreen('consult')">
+      <span class="ko-title"><strong>기관 안내</strong></span>
+      <span class="sub-text">
+        <span class="lang-line en">Institutional Guide</span>
+        <span class="lang-line zh">机构指南</span>
+        <span class="lang-line vi nowrap">Hướng dẫn tổ chức</span>
+        <span class="lang-line uz nowrap">Institutsional qo'llanma</span>
+        <span class="lang-line ne">संस्थागत मार्गदर्शिका</span>
+      </span>
+    </button>
+  </div>
+</div>
+
+<!-- 화면 1.5: 언어쌍 선택 -->
+<div id="lang-select" class="hidden">
+  <div class="button-list">
+    <button type="button" onclick="selectLangPair('en')">English(영어)</button>
+    <button type="button" onclick="selectLangPair('zh')">中国人(중국어)</button>
+    <button type="button" onclick="selectLangPair('vi')">Tiếng Việt(베트남어)</button>
+    <button type="button" onclick="selectLangPair('uz')">o'zbek(우즈벡어)</button>
+    <button type="button" onclick="selectLangPair('ne')">नेपाली(네팔어)</button>
+  </div>
+  <div style="text-align:center; margin-top:20px;">
+    <button type="button" class="back-button" onclick="showScreen('screen1')">
+      <span class="lang-line ko">뒤로가기</span><span class="lang-line en">Back</span>
+    </button>
+  </div>
+</div>
+
+<!-- 화면 2: 신고 안내 (언어쌍 반영) -->
+<div id="report" class="hidden" data-langs="ko en">
+
+  <!-- 1. 어떤 사건? -->
+  <div class="multi-lang">
+    <div class="title-text">
+      <span class="title-line lang-line ko">1. 어떤 사건인가요?</span>
+      <span class="title-line lang-line en">/  What happened?</span>
+      <span class="title-line lang-line zh">/  发生了什么事？</span>
+      <span class="title-line lang-line vi">/  Chuyện gì đã xảy ra?</span>
+      <span class="title-line lang-line uz">/  Nima bo‘ldi?</span>
+      <span class="title-line lang-line ne">/  के भयो?</span>
+    </div>
+    <div class="box-row eight-cells bump2">
+      <div class="box-cell" contenteditable="true">
+        <span class="lang-line ko">잃어버렸다</span><span class="lang-line en">Lost</span><span class="lang-line zh">丢失了</span><span class="lang-line vi">Bị mất</span><span class="lang-line uz">Yo‘qotdim</span><span class="lang-line ne">हराएको छ</span>
+      </div>
+      <div class="box-cell" contenteditable="true">
+        <span class="lang-line ko">습득하였다</span><span class="lang-line en">Found</span><span class="lang-line zh">捡到了</span><span class="lang-line vi">Nhặt được</span><span class="lang-line uz">Topib oldim</span><span class="lang-line ne">फेला पर्‍यो</span>
+      </div>
+      <div class="box-cell" contenteditable="true">
+        <span class="lang-line ko">도난당했다</span><span class="lang-line en">Was stolen</span><span class="lang-line zh">被偷了</span><span class="lang-line vi">Bị trộm</span><span class="lang-line uz">O‘g‘irlandi</span><span class="lang-line ne">चोरी भयो</span>
+      </div>
+      <div class="box-cell" contenteditable="true">
+        <span class="lang-line ko">폭행당했다</span><span class="lang-line en">Was assaulted</span><span class="lang-line zh">被殴打了</span><span class="lang-line vi">Bị hành hung</span><span class="lang-line uz">Hujumga uchradim</span><span class="lang-line ne">कुटपिट भयो</span>
+      </div>
+      <div class="box-cell" contenteditable="true">
+        <span class="lang-line ko">교통사고 당했다</span><span class="lang-line en">Had a traffic accident</span><span class="lang-line zh">发生交通事故</span><span class="lang-line vi">Bị tai nạn giao thông</span><span class="lang-line uz">Yo‘l-transport hodisasi</span><span class="lang-line ne">सडक दुर्घटना भयो</span>
+      </div>
+      <div class="box-cell" contenteditable="true">
+        <span class="lang-line ko">사기 당했다</span><span class="lang-line en">Was scammed</span><span class="lang-line zh">被诈骗了</span><span class="lang-line vi">Bị lừa đảo</span><span class="lang-line uz">Firibgarlikka uchradim</span><span class="lang-line ne">ठगी भयो</span>
+      </div>
+      <div class="box-cell" contenteditable="true">
+        <span class="lang-line ko">실종되었다</span><span class="lang-line en">Went missing</span><span class="lang-line zh">失踪了</span><span class="lang-line vi">Mất tích</span><span class="lang-line uz">Bedarak yo‘qoldi</span><span class="lang-line ne">बेपत्ता भयो</span>
+      </div>
+      <div class="box-cell" contenteditable="true">
+        <span class="lang-line ko">아프다</span><span class="lang-line en">I'm sick</span><span class="lang-line zh">我生病了</span><span class="lang-line vi">Bị ốm</span><span class="lang-line uz">Kasaldaman</span><span class="lang-line ne">म बिरामी छु</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 언제? 어디서? -->
+  <div class="multi-lang">
+    <div class="title-text">
+      <span class="title-line lang-line ko">2. 언제? 어디서?</span>
+      <span class="title-line lang-line en">/  When? Where?</span>
+      <span class="title-line lang-line zh">/  什么时候？在哪里？</span>
+      <span class="title-line lang-line vi">/  Khi nào? Ở đâu?</span>
+      <span class="title-line lang-line uz">/  Qachon? Qayerda?</span>
+      <span class="title-line lang-line ne">/  कहिले? कहाँ?</span>
+    </div>
+    <div class="box-row three-cells bump2">
+      <div class="box-cell" id="when-cell" contenteditable="true">
+        <span class="lang-line ko">언제</span>
+        <div class="filter-line when">
+          <input type="date" id="when-date" aria-label="날짜 선택">
+          <input type="time" id="when-time" aria-label="시간 선택">
+        </div>
+        <span class="lang-line en">When</span>
+        <span class="lang-line zh">什么时候</span>
+        <span class="lang-line vi">Khi nào</span>
+        <span class="lang-line uz">Qachon</span>
+        <span class="lang-line ne">कहिले</span>
+      </div>
+
+      <div class="box-cell" id="where-cell" contenteditable="true">
+        <span class="lang-line ko">어디서</span>
+        <div class="filter-line where">
+          <input type="text" id="where-address" placeholder="주소 입력 / Address" aria-label="주소 입력">
+          <a href="#" id="gmaps-link" class="gmaps-link">주소클릭</a>
+        </div>
+        <span class="lang-line en">Where</span>
+        <span class="lang-line zh">在哪里</span>
+        <span class="lang-line vi">Ở đâu</span>
+        <span class="lang-line uz">Qayerda</span>
+        <span class="lang-line ne">कहाँ</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 누가? -->
+  <div class="multi-lang">
+    <div class="title-text">
+      <span class="title-line lang-line ko">3. 누가?</span>
+      <span class="title-line lang-line en">/  Who?</span>
+      <span class="title-line lang-line zh">/  谁？</span>
+      <span class="title-line lang-line vi">/  Ai?</span>
+      <span class="title-line lang-line uz">/  Kim?</span>
+      <span class="title-line lang-line ne">/  को?</span>
+    </div>
+    <div class="box-row seven-cells bump2">
+      <div class="box-cell" contenteditable="true"><span class="lang-line ko">나는(내가)</span><span class="lang-line en">I</span><span class="lang-line zh">我</span><span class="lang-line vi">Tôi</span><span class="lang-line uz">Men</span><span class="lang-line ne">म</span></div>
+      <div class="box-cell" contenteditable="true"><span class="lang-line ko">친구가</span><span class="lang-line en">My friend</span><span class="lang-line zh">朋友</span><span class="lang-line vi">Bạn tôi</span><span class="lang-line uz">Do‘stim</span><span class="lang-line ne">मेरो साथी</span></div>
+      <div class="box-cell" contenteditable="true"><span class="lang-line ko">직장동료가</span><span class="lang-line en">Coworker</span><span class="lang-line zh">同事</span><span class="lang-line vi">Đồng nghiệp</span><span class="lang-line uz">Hamkasbim</span><span class="lang-line ne">मेरो सहकर्मी</span></div>
+      <div class="box-cell" contenteditable="true"><span class="lang-line ko">남편이</span><span class="lang-line en">My husband</span><span class="lang-line zh">丈夫</span><span class="lang-line vi">Chồng tôi</span><span class="lang-line uz">Erim</span><span class="lang-line ne">मेरो श्रीमान</span></div>
+      <div class="box-cell" contenteditable="true"><span class="lang-line ko">부인이</span><span class="lang-line en">My wife</span><span class="lang-line zh">妻子</span><span class="lang-line vi">Vợ tôi</span><span class="lang-line uz">Xotinim</span><span class="lang-line ne">मेरो श्रीमती</span></div>
+      <div class="box-cell" contenteditable="true"><span class="lang-line ko">자식이</span><span class="lang-line en">My child</span><span class="lang-line zh">孩子</span><span class="lang-line vi">Con tôi</span><span class="lang-line uz">Farzandim</span><span class="lang-line ne">मेरो सन्तान</span></div>
+      <div class="box-cell" contenteditable="true"><span class="lang-line ko">모르는 사람이</span><span class="lang-line en">A stranger</span><span class="lang-line zh">陌生人</span><span class="lang-line vi">Người lạ</span><span class="lang-line uz">Begona</span><span class="lang-line ne">अपरिचित व्यक्ति</span></div>
+    </div>
+  </div>
+
+  <!-- 4. 무엇인가요? -->
+  <div class="multi-lang">
+    <div class="title-text">
+      <span class="title-line lang-line ko">4. 무엇인가요?</span>
+      <span class="title-line lang-line en">/  What is it?</span>
+      <span class="title-line lang-line zh">/  它是什么？</span>
+      <span class="title-line lang-line vi">/  Đó là gì?</span>
+      <span class="title-line lang-line uz">/  Bu nima?</span>
+      <span class="title-line lang-line ne">/  यो के हो?</span>
+    </div>
+    <div class="box-row six-cells bump2">
+      <div class="box-cell" contenteditable="true"><span class="lang-line ko">이름</span><span class="lang-line en">Name</span><span class="lang-line zh">姓名</span><span class="lang-line vi">Họ và tên</span><span class="lang-line uz">Ism</span><span class="lang-line ne">नाम</span></div>
+      <div class="box-cell" contenteditable="true"><span class="lang-line ko">국적</span><span class="lang-line en">Nationality</span><span class="lang-line zh">国籍</span><span class="lang-line vi">Quốc tịch</span><span class="lang-line uz">Fuqaroligi</span><span class="lang-line ne">राष्ट्रियता</span></div>
+      <div class="box-cell" contenteditable="true"><span class="lang-line ko">연락처</span><span class="lang-line en">Contact</span><span class="lang-line zh">联系方式</span><span class="lang-line vi">Liên hệ</span><span class="lang-line uz">Aloqa</span><span class="lang-line ne">सम्पर्क</span></div>
+      <div class="box-cell" contenteditable="true"><span class="lang-line ko">생년월일</span><span class="lang-line en">Date of birth</span><span class="lang-line zh">出生日期</span><span class="lang-line vi">Ngày sinh</span><span class="lang-line uz">Tug‘ilgan sana</span><span class="lang-line ne">जन्ममिति</span></div>
+      <div class="box-cell" contenteditable="true"><span class="lang-line ko">집주소</span><span class="lang-line en">Home address</span><span class="lang-line zh">住址</span><span class="lang-line vi">Địa chỉ nhà</span><span class="lang-line uz">Uy manzili</span><span class="lang-line ne">घरको ठेगाना</span></div>
+      <div class="box-cell" contenteditable="true"><span class="lang-line ko">직업</span><span class="lang-line en">Occupation</span><span class="lang-line zh">职业</span><span class="lang-line vi">Nghề nghiệp</span><span class="lang-line uz">Kasb</span><span class="lang-line ne">पेशा</span></div>
+    </div>
+  </div>
+
+  <!-- 5. 무엇을? -->
+  <div class="multi-lang">
+    <div class="title-text">
+      <span class="title-line lang-line ko">5. 무엇을?</span>
+      <span class="title-line lang-line en">/  What?</span>
+      <span class="title-line lang-line zh">/  什么？</span>
+      <span class="title-line lang-line vi">/  Cái gì?</span>
+      <span class="title-line lang-line uz">/  Nima?</span>
+      <span class="title-line lang-line ne">/  के?</span>
+    </div>
+    <div class="box-row eight-cells bump2">
+      <div class="box-cell" contenteditable="true"><span class="lang-line ko">돈</span><span class="lang-line en">Money</span><span class="lang-line zh">钱</span><span class="lang-line vi">Tiền</span><span class="lang-line uz">Pul</span><span class="lang-line ne">पैसा</span></div>
+      <div class="box-cell" contenteditable="true"><span class="lang-line ko">휴대폰</span><span class="lang-line en">Mobile phone</span><span class="lang-line zh">手机</span><span class="lang-line vi">Điện thoại</span><span class="lang-line uz">Telefon</span><span class="lang-line ne">मोबाइल फोन</span></div>
+      <div class="box-cell" contenteditable="true"><span class="lang-line ko">지갑</span><span class="lang-line en">Wallet</span><span class="lang-line zh">钱包</span><span class="lang-line vi">Ví</span><span class="lang-line uz">Hamyon</span><span class="lang-line ne">पर्स</span></div>
+      <div class="box-cell" contenteditable="true"><span class="lang-line ko">자동차</span><span class="lang-line en">Car</span><span class="lang-line zh">汽车</span><span class="lang-line vi">Ô tô</span><span class="lang-line uz">Avtomobil</span><span class="lang-line ne">कार</span></div>
+      <div class="box-cell" contenteditable="true"><span class="lang-line ko">오토바이</span><span class="lang-line en">motorcycle</span><span class="lang-line zh">摩托车</span><span class="lang-line vi">xe máy</span><span class="lang-line uz">mototsikl</span><span class="lang-line ne">मोटरसाइकल</span></div>
+      <div class="box-cell" contenteditable="true"><span class="lang-line ko">자전거</span><span class="lang-line en">Bicycle</span><span class="lang-line zh">自行车</span><span class="lang-line vi">Xe đạp</span><span class="lang-line uz">Velosiped</span><span class="lang-line ne">साइकल</span></div>
+    </div>
+  </div>
+
+  <!-- 6. 보여주세요 -->
+  <div class="multi-lang">
+    <div class="title-text">
+      <span class="title-line lang-line ko">6. 보여주세요</span>
+      <span class="title-line lang-line en">/  Please show</span>
+      <span class="title-line lang-line zh">/  请出示</span>
+      <span class="title-line lang-line vi">/  Vui lòng xuất trình</span>
+      <span class="title-line lang-line uz">/  Iltimos, ko‘rsating</span>
+      <span class="title-line lang-line ne">/  कृपया देखाउनुहोस्</span>
+    </div>
+    <div class="box-row five-cells bump2">
+      <div class="box-cell" contenteditable="true"><span class="lang-line ko">여권</span><span class="lang-line en">Passport</span><span class="lang-line zh">护照</span><span class="lang-line vi">Hộ chiếu</span><span class="lang-line uz">Pasport</span><span class="lang-line ne">राहदानी</span></div>
+      <div class="box-cell" contenteditable="true"><span class="lang-line ko">외국인등록증</span><span class="lang-line en">Alien Registration Card</span><span class="lang-line zh">外国人登记证</span><span class="lang-line vi">Thẻ đăng ký người nước ngoài</span><span class="lang-line uz">Chet ellik ro‘yxatga olish kartasi</span><span class="lang-line ne">विदेशी दर्ता कार्ड</span></div>
+    </div>
+  </div>
+
+  <!-- 7. 기타 상담 -->
+  <div class="multi-lang">
+    <div class="title-text">
+      <span class="title-line lang-line ko">7. 기타 상담</span>
+      <span class="title-line lang-line en">/  Other Consultation</span>
+      <span class="title-line lang-line zh">/  其他咨询</span>
+      <span class="title-line lang-line vi">/  Tư vấn khác</span>
+      <span class="title-line lang-line uz">/  Boshqa maslahat</span>
+      <span class="title-line lang-line ne">/  अन्य परामर्श</span>
+    </div>
+    <textarea class="other-consult" id="other-consult"
+      placeholder="예: 길찾기, 괴롭힘 / ex: directions, harassment"></textarea>
+  </div>
+
+  <button type="button" class="back-button" onclick="showScreen('lang-select')">
+    <span class="lang-line ko">뒤로가기</span>
+    <!-- 선택된 보조 언어가 여기에 함께 표시됨 -->
+    <span class="lang-line en">Back</span>
+    <span class="lang-line zh">返回</span>
+    <span class="lang-line vi">Quay lại</span>
+    <span class="lang-line uz">Orqaga</span>
+    <span class="lang-line ne">फिर्ता जानुहोस्</span>
+  </button>
+</div>
+
+<!-- 화면 3: 기관 안내 -->
+<div id="consult" class="hidden">
+
+  <div class="multi-lang" style="font-size:13px;">
+    <div class="title-text">
+      <span class="title-line">• 영암경찰서 전화번호</span>
+      <span class="title-line">- Police Station Phone</span>
+      <span class="title-line">- 警察局电话</span>
+      <span class="title-line">- Điện thoại cảnh sát</span>
+      <span class="title-line">- Politsiya telefon raqami</span>
+      <span class="title-line">- प्रहरी कार्यालय फोन</span>
+    </div>
+    <p>📞 061-470-0346</p>
+  </div>
+
+  <div class="multi-lang" style="font-size:13px;">
+    <div class="title-text">
+      <span class="title-line">• 영암군청 전화번호</span>
+      <span class="title-line">- County Office Phone</span>
+      <span class="title-line">- 县政府电话</span>
+      <span class="title-line">- Điện thoại huyện</span>
+      <span class="title-line">- Tuman hokimiyati telefoni</span>
+      <span class="title-line">- काउन्टी कार्यालय फोन</span>
+    </div>
+    <p>📞 061-470-2114</p>
+  </div>
+
+  <div class="multi-lang" style="font-size:13px;">
+    <div class="title-text">
+      <span class="title-line">• 출입국외국인사무소 전화번호</span>
+      <span class="title-line">- Immigration and Foreign Office Phone</span>
+      <span class="title-line">- 出入境外国人事务所电话号码</span>
+      <span class="title-line">- Số điện thoại văn phòng người nước ngoài xuất nhập cảnh</span>
+      <span class="title-line">- Immigratsiya idorasining telefon raqami</span>
+      <span class="title-line">- अध्यागमन तथा विदेशी कार्यालय फोन</span>
+    </div>
+    <p>📞 061-282-7294</p>
+  </div>
+
+  <div class="multi-lang" style="font-size:13px;">
+    <div class="title-text">
+      <span class="title-line">• 고용노동부 전화번호</span>
+      <span class="title-line">- Ministry of Employment and Labor Phone</span>
+      <span class="title-line">- 雇佣劳动部电话</span>
+      <span class="title-line">- Số điện thoại Bộ Lao động và Việc làm</span>
+      <span class="title-line">- Bandlik va Mehnat vazirligi telefoni</span>
+      <span class="title-line">- रोजगारी तथा श्रम मन्त्रालय फोन</span>
+    </div>
+    <p>📞 061-280-0100</p>
+  </div>
+
+  <button type="button" class="back-button" onclick="showScreen('screen1')">
+    뒤로가기 / Back
+  </button>
+</div>
+
+<div class="copy-right"> Copyright © 영암경찰서 범죄예방대응과</div>
+
+<script>
+  /* 화면 전환 */
+  function showScreen(id) {
+    document.getElementById('screen1').classList.add('hidden');
+    document.getElementById('lang-select').classList.add('hidden');
+    document.getElementById('report').classList.add('hidden');
+    document.getElementById('consult').classList.add('hidden');
+    document.getElementById(id).classList.remove('hidden');
+    requestFitAll();
+  }
+  document.querySelectorAll('.back-button').forEach(btn => {
+    btn.addEventListener('click', () => {});
+  });
+
+  /* ===== 텍스트 자동 축소 + 높이 자동 확장 ===== */
+  const MIN_FONT_PX = 12;
+  const STEP = 0.5;
+  const MAX_ITER = 60;
+
+  function fits(el){
+    return el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth;
+  }
+
+  function fitOneCell(cell){
+    cell.classList.remove('grow-height');
+    cell.style.fontSize = '';
+    let computed = parseFloat(getComputedStyle(cell).fontSize);
+    let iter = 0;
+
+    while(!fits(cell) && computed > MIN_FONT_PX && iter < MAX_ITER){
+      computed = Math.max(MIN_FONT_PX, computed - STEP);
+      cell.style.fontSize = computed + 'px';
+      iter++;
+    }
+    if(!fits(cell)){ cell.classList.add('grow-height'); }
+  }
+
+  function fitAllCells(){
+    document.querySelectorAll('.box-cell').forEach(fitOneCell);
+  }
+
+  let fitTimer = null;
+  function requestFitAll(){
+    if (fitTimer) cancelAnimationFrame(fitTimer);
+    fitTimer = requestAnimationFrame(fitAllCells);
+  }
+
+  window.addEventListener('load', requestFitAll);
+  window.addEventListener('resize', requestFitAll);
+
+  document.addEventListener('input', (e)=>{
+    if (e.target.classList && e.target.classList.contains('box-cell')){
+      fitOneCell(e.target);
+    }
+  });
+
+  const ro = new ResizeObserver(() => requestFitAll());
+  document.querySelectorAll('.box-cell').forEach(el => ro.observe(el));
+
+  /* ====== 구글맵 주소 링크 ====== */
+  function setupMapsLink(){
+    const a = document.getElementById('gmaps-link');
+    const input = document.getElementById('where-address');
+    if (!a || !input) return;
+    a.addEventListener('click', (e)=>{
+      e.preventDefault();
+      const q = (input.value || '').trim();
+      const url = q
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`
+        : 'https://www.google.com/maps';
+      window.open(url, '_blank');
+    });
+  }
+
+  // ====== 언어쌍 선택 → 화면2에 적용 ======
+  let currentPair = ['ko','en']; // 기본값
+
+  // 언어별 placeholder 매핑
+  const addrPH = {
+    en: '주소 입력 / Address',
+    zh: '주소 입력 / 地址',
+    vi: '주소 입력 / Địa chỉ',
+    uz: '주소 입력 / Manzil',
+    ne: '주소 입력 / ठेगाना'
+  };
+  const otherPH = {
+    en: '예: 길찾기, 괴롭힘 / ex: directions, harassment',
+    zh: '예: 길찾기, 괴롭힘 / 例如: 问路、骚扰',
+    vi: '예: 길찾기, 괴롭힘 / VD: chỉ đường, quấy rối',
+    uz: '예: 길찾기, 괴롭힘 / Masalan: yo‘l so‘rash, bezorilik',
+    ne: '예: 길찾기, 괴롭힘 / उदाहरण: बाटो सोध्ने, दुर्व्यवहार'
+  };
+
+  function setReportLangs(pair){
+    currentPair = pair;
+    const report = document.getElementById('report');
+    report.setAttribute('data-langs', pair.join(' '));
+
+    // Placeholder 적용 (한국어 + 선택언어)
+    const second = pair.find(l => l !== 'ko') || 'en';
+    const addr = document.getElementById('where-address');
+    const other = document.getElementById('other-consult');
+    if (addr && addrPH[second]) addr.placeholder = addrPH[second];
+    if (other && otherPH[second]) other.placeholder = otherPH[second];
+
+    requestFitAll();
+  }
+
+  function selectLangPair(second){
+    setReportLangs(['ko', second]);
+    showScreen('report');
+  }
+
+  /* ====== 날짜/시간 회색 플레이스홀더(첫 화면) ======
+     iOS 등에서 date/time placeholder가 보이지 않는 문제를 해결하기 위해
+     처음에는 type="text"로 표시하고 포커스 시 원래 타입으로 전환 */
+  function setupDateTimePlaceholders(){
+    const dateEl = document.getElementById('when-date');
+    const timeEl = document.getElementById('when-time');
+
+    function enablePlaceholder(el, realType, ph){
+      if (!el) return;
+      el.setAttribute('data-real-type', realType);
+
+      // 최초엔 text로 두고 placeholder 보이기
+      if (!el.value){
+        el.type = 'text';
+        el.placeholder = ph;
+      }
+
+      el.addEventListener('focus', ()=>{
+        if (el.type === 'text'){
+          el.type = el.getAttribute('data-real-type');
+          // 일부 브라우저에서 포커스 잃는 문제 보정
+          setTimeout(()=>{ try{ el.showPicker && el.showPicker(); }catch(e){} }, 0);
+        }
+      });
+      el.addEventListener('blur', ()=>{
+        if (!el.value){
+          el.type = 'text';
+          el.placeholder = ph;
+        }
+      });
+    }
+
+    enablePlaceholder(dateEl, 'date', '날짜 / Date');
+    enablePlaceholder(timeEl, 'time', '시간 / Time');
+  }
+
+  // 초기화
+  window.addEventListener('load', ()=>{
+    requestFitAll();
+    setupMapsLink();
+    setReportLangs(['ko','en']);
+    setupDateTimePlaceholders();
+  });
+</script>
+
+</body>
+</html>
